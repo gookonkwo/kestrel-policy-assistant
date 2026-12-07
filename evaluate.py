@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000/ask")
 INPUT = ROOT / "test_questions.csv"
-OUTPUT = ROOT / "results.csv"
+OUTPUT = ROOT / "automated_results.csv"
 
 # Human-reviewed expected outcome labels based on the supplied policy pack.
 EXPECTED = {
