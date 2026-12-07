@@ -65,6 +65,20 @@ MATRIX = VECTORIZER.fit_transform([p["text"] for p in PASSAGES])
 async def validation_error_handler(request: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"error": "question must be a string between 1 and 1000 characters"})
 
+@app.exception_handler(Exception)
+async def internal_error_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"error": "Internal server error"}
+    )
+
+@app.exception_handler(HTTPException)
+async def http_error_handler(request: Request, exc: HTTPException):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": str(exc.detail)}
+    )
+
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=1000)
 
@@ -146,9 +160,16 @@ def gemini_answer(question: str, passages):
         if answer and selected:
             # The generated answer must be supported by the selected exact source passages.
             return answer, selected
-    except Exception:
-        return None
-    return None
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="The Gemini answer service is temporarily unavailable."
+        ) from exc
+
+    raise HTTPException(
+        status_code=500,
+        detail="Gemini could not generate a valid answer."
+    )
 
 def fallback_answer(question, passages):
     q = question.lower()
